@@ -24,6 +24,11 @@ jobs:
           APP_DIR="app"
           mkdir -p "$APP_DIR"
 
+          # Quitar/comentar foojay-resolver-convention si da error de resolución
+          if [ -f "settings.gradle.kts" ]; then
+            sed -i -E 's/.*foojay-resolver-convention.*/\/\/ &/g' settings.gradle.kts
+          fi
+
           # Generar debug.keystore si no existe
           if [ ! -f "$APP_DIR/debug.keystore" ]; then
             keytool -genkeypair -v -keystore "$APP_DIR/debug.keystore" \
