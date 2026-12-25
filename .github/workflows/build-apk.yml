@@ -24,6 +24,7 @@ jobs:
           APP_DIR="app"
           mkdir -p "$APP_DIR"
 
+          # Generar debug.keystore si no existe
           if [ ! -f "$APP_DIR/debug.keystore" ]; then
             keytool -genkeypair -v -keystore "$APP_DIR/debug.keystore" \
               -storepass android -alias androiddebugkey -keypass android \
@@ -31,16 +32,21 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+          # Comentar Google Services si no existe google-services.json
           if [ ! -f "$APP_DIR/google-services.json" ] && [ ! -f "$APP_DIR/src/debug/google-services.json" ]; then
-            find "." -maxdepth 4 -name "build.gradle*" -exec sed -i '/com\.google\.gms\.google-services/d' {} +
-            find "." -maxdepth 4 -name "build.gradle*" -exec sed -i '/google-services/d' {} +
+            find "." -maxdepth 4 \( -name "build.gradle" -o -name "build.gradle.kts" \) -exec sed -i -E 's/.*google-services.*/\/\/ &/g' {} +
           fi
 
       - name: Dar permisos a Gradle
         run: chmod +x gradlew
 
       - name: Compilar APK
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          if [ ! -f "app/google-services.json" ] && [ ! -f "app/src/debug/google-services.json" ]; then
+            ./gradlew assembleDebug -x processDebugGoogleServices --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
 
       - name: Subir APK compilada
         uses: actions/upload-artifact@v4
