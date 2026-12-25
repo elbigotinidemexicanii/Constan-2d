@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ "kotlin-backup" ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
@@ -24,7 +24,6 @@ jobs:
           APP_DIR="app"
           mkdir -p "$APP_DIR"
 
-          # Keystore debug temporal si no existe
           if [ ! -f "$APP_DIR/debug.keystore" ]; then
             keytool -genkeypair -v -keystore "$APP_DIR/debug.keystore" \
               -storepass android -alias androiddebugkey -keypass android \
@@ -32,7 +31,6 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-          # Quitar plugin de Google Services si no hay google-services.json
           if [ ! -f "$APP_DIR/google-services.json" ] && [ ! -f "$APP_DIR/src/debug/google-services.json" ]; then
             find "." -maxdepth 4 -name "build.gradle*" -exec sed -i '/com\.google\.gms\.google-services/d' {} +
             find "." -maxdepth 4 -name "build.gradle*" -exec sed -i '/google-services/d' {} +
