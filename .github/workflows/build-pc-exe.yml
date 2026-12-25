@@ -1,0 +1,29 @@
+name: Build PC EXE
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Electron & builder
+        working-directory: pc-app
+        run: |
+          npm install --no-save electron electron-builder
+
+      - name: Build Windows EXE
+        working-directory: pc-app
+        run: npx electron-builder --win portable --x64 --config.asar=false
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: constan-2d-pc-exe
+          path: pc-app/dist/*.exe
