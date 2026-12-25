@@ -1,0 +1,200 @@
+TITULO: CONSTAN-2D - BIBLIA MAESTRA DE DISENO, ARTE Y PRODUCCION (v3 - SIN RECORTES)
+PLATAFORMA OBJETIVO: PC (Navegador / GitHub Pages, HTML5 Canvas + CSS + JS vanilla)
+INSPIRACION: Pelicula Constantine (2005) - noir sobrenatural, lluvia, humo, encendedor, ocultismo callejero
+FORMATO DE ARRANQUE: Historia/intro inicial (modo "story") -> Transicion limpia a interfaz y controles de PC (modo "gameplay_pc").
+NOTA SOBRE ASSETS: Un archivo .txt NO embebe .jpg/.png visibles por si mismo. Este documento define rutas relativas en ./assets/ y estructuras de datos para cargarlas en el navegador.
+
+==================================================
+1. PREMISA, TONO, METAS Y CONDICIONES
+==================================================
+Un edificio de vecindad bajo la lluvia (Departamento 4B) funciona como trampa espiritual. John entra a sacar a Elena, atrapada entre el plano fisico y el umbral.
+- Duracion objetivo: 10 a 15 minutos por partida.
+- Condicion de victoria: completar el sello del umbral [SIGIL-ANCHOR] en LOC-05 y ejecutar Final A o Final B.
+- Condiciones de derrota:
+  * Cordura <= 0 -> GAME_OVER_MIND (posesion / ruptura).
+  * HP <= 0 -> GAME_OVER_BODY (desgarro fisico).
+  * Captura directa en HUNTING sin sello activo -> GAME_OVER_UMBRAL.
+- Regla de diseno: todo objeto, cuarto, NPC, sonido y animacion tiene un ID unico.
+
+==================================================
+2. DIRECCION DE ARTE: DOS ESTILOS, UNA SOLA REGLA
+==================================================
+Se mantienen DOS disenos distintos por funcion (retratos de dialogo vs. sprites de aventura), pero ambos obedecen a la misma regla de cohesion para PC:
+- Regla 1 (Paleta noir): eliminar blancos puros y saturaciones pastel o sci-fi. Base en carbon (#0B0D10), plomo (#1C222B), lluvia/acero (#3B4654), oxido (#6E3B2E). Un solo acento vivo por escena (chispa/vela #E09F3E, sangre/sello #9E2A2B, grieta #5C7AEA).
+- Regla 2 (Contorno): grosor consistente y sin antialiasing borroso al escalar (imageSmoothingEnabled = false en canvas).
+- Regla 3 (Estilo A - Retratos de dialogo): busto/medio cuerpo legible en cajas de texto oscuras. Requiere variante normal y variante "Otro Lado" (estatica, aberracion cromatica leve o filtro ambar/morado).
+- Regla 4 (Estilo B - Sprites de aventura): silueta clara, lectura rapida en cuartos oscuros, gabardina reconocible (evitar armaduras mecha/sci-fi salvo como skin/easter egg).
+- Formatos recomendados:
+  * .jpg: fondos opacos pesados sin transparencia (si aplica).
+  * .png / .webp: retratos, sprites, tiles con transparencia y mascaras de luz.
+
+==================================================
+3. PERSONAJES, ENTIDADES Y MATRIZ DE ANIMACION
+==================================================
+[CHR-01] John (Protagonista)
+- Rol: detective ocultista cinico, resolutivo, ciego a la complacencia.
+- Stats base: hp_max=100, sanity_max=100, stamina_max=100, speed_walk=135 px/s, speed_sprint=215 px/s.
+- Animaciones (sprite sheet ./assets/sprites/john_sheet.png, frame=48x48):
+  * idle (4 frames, 6 fps), walk (6 frames, 10 fps), sprint (6 frames, 14 fps),
+    inspect (3 frames, 8 fps), cast_sigil (4 frames, 10 fps), hurt (2 frames, 12 fps), death (5 frames, 8 fps).
+- Retratos (./assets/portraits/john_*.png): neutral, smoke, tense, veil_vision.
+
+[CHR-02] Mateo (Cliente / Contacto)
+- Rol: paga por adelantado; entrega la nota y contexto en el Acto I.
+- Aparicion: Acto I (historia) y expediente/notas.
+- Retratos: neutral, worried.
+
+[CHR-03] Elena (Victima / Hermana)
+- Rol: atrapada detras del umbral del 4B; su voz guia y presiona el ritmo.
+- Mecanica: su respiracion y golpes en LOC-05 suben la presion sonora.
+- Retratos: pleading, veil_distorted.
+
+[CHR-04] La "Sombra del Yeso" (Entidad / Amenaza principal)
+- Rol: parasito de umbral; se manifiesta completo al cruzar o cerca de espejos.
+- Stats: speed_stalk=95 px/s, speed_hunt=185 px/s, sanity_drain_veil=8.5/s, sanity_drain_mirror=14/s.
+- Estados IA:
+  * DORMANT: inactiva hasta activar disparadores del acto.
+  * STALKING: sigue pasos cuando John usa El Otro Lado > 4.0s acumulados o hace ruido.
+  * HUNTING: acelera con luz directa sostenida sin sello o al recoger Pista 3.
+  * BANISHED: retrocede y queda aturdida 4.5s ante sal/sellos activos.
+
+==================================================
+4. LUGARES, CONEXIONES, COLISIONES Y CAPAS
+==================================================
+Resolucion base del canvas: 960x540 (escalado limpio a pantalla completa en PC).
+Tile base: 48x48.
+
+[LOC-01] Callejon y Entrada (Modo: story -> transicion a gameplay_pc)
+- Conecta con: LOC-02 (puerta norte).
+- Spawn: (140, 390).
+- Iluminacion: lluvia, neon parpadeante, charcos con reflejo.
+- Capa Otro Lado: grietas en el muro apuntan al elevador/entrada.
+
+[LOC-02] Pasillo del 4B (Hub central)
+- Conecta con: LOC-01 (sur), LOC-03 (oeste), LOC-04 (este), LOC-05 (norte, bloqueada hasta 2 pistas o llave/fragmento).
+- Spawn: (480, 420).
+- Iluminacion: lampara con parpadeo aleatorio.
+- Capa Otro Lado: huellas de ceniza dirigen hacia la pista faltante.
+
+[LOC-03] Bano / Lavabo
+- Conecta con: LOC-02.
+- Contenido: espejo agrietado [TRG-MIRROR], [ITM-03] Rosario roto.
+- Regla: mirar/acercarse al espejo sin cubrirlo o sin apagar luz drena Cordura extra.
+
+[LOC-04] Cocina / Comedor
+- Conecta con: LOC-02.
+- Contenido: ventana abierta [TRG-DRAFT], [ITM-04] Sal/Tiza extra, [ITM-03b] Nota de contrato.
+- Regla: cerrar ventana reduce drenaje ambiental de la entidad.
+
+[LOC-05] Estudio / Cuarto Principal
+- Conecta con: LOC-02.
+- Contenido: [ITM-05] Grabadora, [ITM-06] Fragmento de espejo, [SIGIL-ANCHOR].
+- Regla: zona de cierre del Acto IV (Final A / Final B).
+
+==================================================
+5. OBJETOS, RECURSOS E INVENTARIO (PC)
+==================================================
+Ranuras rapidas (1-4 o rueda del raton):
+- [ITM-01] Encendedor de laton: luz corta y confiable; enciende velas/contratos.
+  * Costo: 0.4 combustible/s encendido; recarga lenta en zonas seguras.
+- [ITM-02] Tiza / Sal bendita: cargas iniciales=5, max=8. Traza lineas/sellos de contencion.
+  * Cooldown: 1.2s.
+- [ITM-03] Rosario roto: reduce drenaje de Cordura en LOC-03 en un 35%.
+- [ITM-04] Grabadora: reproduce audio clave; si se activa en LOC-02/LOC-05 atrae a CHR-04 en radio 260px.
+- [ITM-05] Fragmento de espejo: requerido para completar [SIGIL-ANCHOR].
+
+==================================================
+6. CONTROLES, HABILIDADES, COOLDOWNS Y REGLAS DE PC
+==================================================
+- Modo "story": avance con Espacio/Enter/Clic; omitir con Esc (si se permite). Sin HUD de combate.
+- Modo "gameplay_pc":
+  * WASD / Flechas: movimiento normalizado (deltaTime <= 0.05s).
+  * Shift: sprint/contener aliento (consume 22 stamina/s; regenera 15/s tras 1.2s sin correr).
+  * Clic derecho o Q: alternar El Otro Lado (cooldown 0.6s; drena 8.5 Cordura/s; revela huellas/entidad).
+  * Clic izquierdo o E: interactuar / recoger / colocar sello (rango 64px).
+  * F: foco/linterna dirigido al cursor del raton (cono 42 deg, alcance 280px; provoca a CHR-04 si es HUNTING).
+  * 1-4 / Rueda: cambiar objeto activo.
+  * Esc o Tab: pausa y expediente (libera cursor, muestra pistas, controles y boton de reiniciar checkpoint).
+
+==================================================
+7. MAQUINA DE ESTADOS, CHECKPOINTS Y GUARDADO
+==================================================
+Estados globales:
+BOOT -> STORY -> GAMEPLAY_PC -> PAUSED -> ENDING_A | ENDING_B | GAME_OVER
+
+Checkpoints automaticos (localStorage clave "constan2d_save_v1"):
+- CP-01: entrada a LOC-02 (tras Acto I).
+- CP-02: al recoger 2a pista.
+- CP-03: al entrar a LOC-05 con Fragmento de espejo.
+Al morir en GAME_OVER, ofrecer "Reintentar ultimo checkpoint" (0ms de recarga de pagina) y "Reiniciar caso".
+
+==================================================
+8. HISTORIA COMPLETA (CUATRO ACTOS + FINALES)
+==================================================
+[ACTO I - LA LLUVIA Y EL ENCARGO]
+Mateo entrega la nota en LOC-01. John enciende el encendedor y entra al edificio. Al cruzar la puerta del 4B se activa GAMEPLAY_PC y CP-01.
+
+[ACTO II - EL PLANO OCULTO]
+El jugador aprende el contraste entre mundo fisico y El Otro Lado. Abusar de Q marca la posicion de John ante CHR-04.
+
+[ACTO III - EL RITUAL INCOMPLETO]
+Reunion de pistas en LOC-03, LOC-04 y LOC-05. Cada pista sube la tension sonora (lluvia -> estatica -> latidos).
+
+[ACTO IV - CIERRE / CONFRONTACION]
+En LOC-05, John arma el triangulo de sal y decide:
+- ENDING_A (Quemar el contrato): salva a Elena con costo personal; cierre limpio.
+- ENDING_B (Leer el nombre real): abre una grieta mayor; final amargo/secreto.
+
+==================================================
+9. ESTRUCTURA JSON DE DIALOGOS Y EVENTOS (EJEMPLO)
+==================================================
+{
+  "version": "1.0",
+  "start_node": "intro_01",
+  "nodes": {
+    "intro_01": {
+      "speaker": "CHR-02",
+      "portrait": "./assets/portraits/mateo_worried.png",
+      "veil": false,
+      "text": "No subio nadie al 4B, pero el espejo golpea desde las dos.",
+      "next": "intro_02"
+    },
+    "intro_02": {
+      "speaker": "CHR-01",
+      "portrait": "./assets/portraits/john_smoke.png",
+      "veil": false,
+      "text": "Cobro por adelantado. Si la puerta tiene sal rota, ya llego tarde.",
+      "action": { "set_mode": "GAMEPLAY_PC", "checkpoint": "CP-01" }
+    }
+  }
+}
+
+==================================================
+10. MANIFIESTO DE ASSETS Y AUDIO (RUTAS RELATIVAS)
+==================================================
+Carpeta ./assets/:
+- portraits/: john_neutral.png, john_smoke.png, john_tense.png, john_veil.png, mateo_worried.png, elena_pleading.png, elena_veil.png
+- sprites/: john_sheet.png, shadow_sheet.png
+- backgrounds/: loc01_alley.jpg, loc02_hall.jpg, loc03_bath.jpg, loc04_kitchen.jpg, loc05_study.jpg
+- overlays/: veil_noise.png, vignette.png, sigil_anchor.png
+- audio/ (o Web Audio procedural): rain_loop.wav, lighter_click.wav, chalk_draw.wav, veil_shift.wav, heartbeat_loop.wav, jumpscare_sting.wav
+
+==================================================
+11. ARQUITECTURA DE REPOSITORIO (GITHUB PAGES)
+==================================================
+- index.html
+- style.css
+- data/dialogues.json
+- src/states.js
+- src/input_pc.js
+- src/world.js
+- src/entities.js
+- src/audio.js
+- src/save.js
+- src/ui_hud.js
+- src/main.js
+
+Checklist de despliegue:
+- Rutas relativas (./...).
+- Audio inicializado tras primer gesto del usuario.
+- Sin dependencias de Android ni SDKs nativos.
