@@ -29,13 +29,14 @@ jobs:
             sed -i -E 's/.*foojay-resolver-convention.*/\/\/ &/g' settings.gradle.kts
           fi
 
-          # Generar debug.keystore si no existe
+          # Generar debug.keystore en app/ y copiarlo a la raíz por si debugConfig apunta ahí
           if [ ! -f "$APP_DIR/debug.keystore" ]; then
             keytool -genkeypair -v -keystore "$APP_DIR/debug.keystore" \
               -storepass android -alias androiddebugkey -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+          cp -f "$APP_DIR/debug.keystore" "./debug.keystore"
 
           # Comentar Google Services si no existe google-services.json
           if [ ! -f "$APP_DIR/google-services.json" ] && [ ! -f "$APP_DIR/src/debug/google-services.json" ]; then
